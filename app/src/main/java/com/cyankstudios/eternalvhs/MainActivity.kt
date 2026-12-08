@@ -53,7 +53,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
-import java.util.function.Consumer
+import androidx.core.util.Consumer
 
 class MainActivity : ComponentActivity() {
     private lateinit var previewView: PreviewView

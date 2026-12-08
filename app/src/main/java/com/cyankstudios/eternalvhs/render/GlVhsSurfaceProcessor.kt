@@ -22,7 +22,7 @@ import java.nio.ByteOrder
 import java.nio.FloatBuffer
 import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicReference
-import java.util.function.Consumer
+import androidx.core.util.Consumer
 
 /**
  * CameraX GPU processor. One external camera texture is rendered into every active CameraX

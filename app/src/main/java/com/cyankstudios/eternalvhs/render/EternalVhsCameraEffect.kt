@@ -3,7 +3,7 @@ package com.cyankstudios.eternalvhs.render
 import androidx.camera.core.CameraEffect
 import com.cyankstudios.eternalvhs.effects.EffectStack
 import java.util.concurrent.Executor
-import java.util.function.Consumer
+import androidx.core.util.Consumer
 
 /** Routes one GPU effect processor to preview, recording and still-image outputs. */
 class EternalVhsCameraEffect(
