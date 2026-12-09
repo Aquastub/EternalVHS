@@ -47,7 +47,7 @@
 - [x] Add flash toggle and SD/HD/FHD video-quality selection.
 - [ ] Add frame-rate, aspect-ratio, stabilization and advanced orientation options.
 - [x] Add date stamp and watermark controls for imported media.
-- [ ] Burn date stamp and watermark into live camera outputs.
+- [x] Burn date stamp and watermark into live camera outputs in the shared GPU shader (device validation pending).
 - [ ] Add shake-to-intensify, stabilization and a full settings screen.
 - [ ] Migrate preferences to DataStore.
 
