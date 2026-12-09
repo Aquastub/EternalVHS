@@ -49,6 +49,8 @@ class VhsVideoEffect(private val stack: EffectStack) : GlEffect {
             bind(0, inputTexId, "uTexture")
             bind(1, history, "uHistory")
             bind(2, 0, "uLut")
+            bind(3, 0, "uOverlay")
+            GLES20.glUniform1f(location("uOverlayEnabled"), 0f)
             // The LUT is applied by Media3 after this pass.
             GLES20.glUniform1f(location("uLutSize"), 0f)
             VhsShader.setUniforms(::location, stack, width, height, ((presentationTimeUs / 1_000_000.0) % 3600.0).toFloat())
