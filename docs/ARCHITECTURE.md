@@ -38,6 +38,10 @@ Still imports are decoded with a sampled bitmap bounded to 2048 pixels on the lo
 
 Imported video uses AndroidX Media3 ExoPlayer for preview and Transformer for trimmed MP4 export. `VideoVhsEffects` maps color/HSL controls, user LUTs and CanvasOverlay scanline/date/watermark layers into Media3's effect graph. This graph is deliberately separate from the CameraX live shader; it does not yet reproduce every live analog signal and temporal effect.
 
+## Live camera text overlays
+
+The camera processor creates a transparent 1280×720 RGBA text texture on its EGL thread. Date and watermark options are applied by the shared fragment shader in screen space, so the same overlay is present in preview, CameraX still capture and video recording. The bitmap is regenerated only when the options change or the local clock advances to a new minute; it is not rasterized for every camera frame. The imported-video Media3 path explicitly disables this live-only texture and uses its own CanvasOverlay implementation.
+
 ## Live temporal persistence
 
 `GlVhsSurfaceProcessor` keeps two RGBA history textures. The previous processed frame is sampled by the next frame when `frameEcho` or `colorTrail` is enabled. The new output is copied into the alternate history texture and the pair is swapped once per camera frame, so multiple CameraX output surfaces see the same prior frame. History is reset when the input surface or effect stack changes. The current model is a one-frame echo, not a long multi-frame tape buffer.
