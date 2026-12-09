@@ -4,13 +4,14 @@ An independent Kotlin Android VHS / analog-video camera project. It is not a mod
 
 ## Current project status
 
-**Prototype source release 0.4.0 — Android build and device validation pending**
+**Prototype source release 0.4.3 — Android build and device validation pending**
 
 ### Implemented in source
 
 - Kotlin Android application (`com.cyankstudios.eternalvhs`), min SDK 24.
 - CameraX camera preview, front/rear switching and HD video capture.
 - CameraX `CameraEffect` + EGL/OpenGL ES 2.0 `SurfaceProcessor` implementation.
+- Optional live-camera date stamp and EternalVHS watermark composited by the GPU into preview, captured photos and recorded video; imported-media overlays remain supported.
 - Shared GPU output path configured for preview, video capture and still-image capture.
 - Shader controls for saturation, contrast, brightness, warmth/tint, chroma shift, scanlines, interlace, tape wobble/jitter, tracking bands, noise/grain, dot crawl, halation, light leaks, dust, vignette, barrel distortion, chromatic aberration, edge softness and block displacement.
 - Ten independent EternalVHS effect presets, including a live one-frame temporal echo / RGB trail preset.
@@ -28,7 +29,7 @@ An independent Kotlin Android VHS / analog-video camera project. It is not a mod
 - The new EGL/CameraX pipeline has **not been compiled or tested on a physical device** in this environment. It must be verified on the Galaxy A07 and other CameraX devices before treating the effect recording/capture path as stable.
 - Temporal echo is currently a one-frame persistence trail in the live camera GPU pipeline, not a multi-frame VHS tape memory model. Imported-video export currently applies the Media3 color/HSL, LUT and overlay subset; the live shader's full temporal echo, tape displacement and analog-noise model are not yet ported into the offline video renderer.
 - Full datamosh simulation and a complete analog composite decoder are not implemented.
-- Date stamp and watermark are currently applied to imported media, not to the live camera's camera-capture output. The live camera effect path does not yet burn text overlays into the camera output.
+- Live-camera overlay rendering has been added in source but still needs visual validation on physical devices, including portrait/landscape orientation and recorded output.
 - Camera quality offers SD/HD/FHD; exact frame-rate and aspect-ratio controls are not implemented. DataStore migration is also pending (preferences currently use SharedPreferences).
 - No signed release APK is provided yet.
 
