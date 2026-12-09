@@ -175,7 +175,7 @@ object VhsShader {
                 }
                 if (uOverlayEnabled > 0.5) {
                     vec4 overlay = texture2D(uOverlay, vec2(screen.x, 1.0 - screen.y));
-                    base.rgb = mix(base.rgb, overlay.rgb, overlay.a);
+                    base.rgb = base.rgb * (1.0 - overlay.a) + overlay.rgb;
                 }
                 gl_FragColor = vec4(clamp(base.rgb, 0.0, 1.0), base.a);
             }
