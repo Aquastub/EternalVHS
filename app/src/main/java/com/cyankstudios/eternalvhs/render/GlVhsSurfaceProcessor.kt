@@ -1,6 +1,10 @@
 package com.cyankstudios.eternalvhs.render
 
 import android.graphics.SurfaceTexture
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.opengl.EGL14
 import android.opengl.EGLConfig
 import android.opengl.EGLContext
@@ -9,6 +13,7 @@ import android.opengl.EGLSurface
 import android.opengl.EGLExt
 import android.opengl.GLES11Ext
 import android.opengl.GLES20
+import android.opengl.GLUtils
 import android.os.Handler
 import android.os.HandlerThread
 import android.view.Surface
@@ -22,6 +27,9 @@ import java.nio.ByteOrder
 import java.nio.FloatBuffer
 import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicReference
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import androidx.core.util.Consumer
 
 /**
@@ -60,6 +68,17 @@ class GlVhsSurfaceProcessor(
     private var lutSize = 0
     private var lutDomainMin = floatArrayOf(0f, 0f, 0f)
     private var lutDomainMax = floatArrayOf(1f, 1f, 1f)
+    private var overlayTexture = 0
+    private var overlayDateStamp = false
+    private var overlayWatermark = false
+    private var overlayMinute = Long.MIN_VALUE
+    private val overlayDateFormat = SimpleDateFormat("yyyy:MM:dd HH:mm", Locale.getDefault())
+    private val overlayPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.WHITE
+        textSize = 28f
+        typeface = Typeface.create("monospace", Typeface.BOLD)
+        setShadowLayer(4f, 2f, 2f, android.graphics.Color.BLACK)
+    }
     private var closed = false
     private val transform = FloatArray(16)
     private val updatedTransform = FloatArray(16)
@@ -67,6 +86,16 @@ class GlVhsSurfaceProcessor(
     fun setEffectStack(value: EffectStack) {
         stack.set(value)
         handler.post { historyValid = false }
+    }
+
+    /** Configures a transparent, screen-space overlay shared by preview, still and video outputs. */
+    fun setOverlayOptions(dateStamp: Boolean, watermark: Boolean) {
+        handler.post {
+            if (closed) return@post
+            overlayDateStamp = dateStamp
+            overlayWatermark = watermark
+            overlayMinute = Long.MIN_VALUE
+        }
     }
 
     /** Uploads a user-provided .cube LUT as a GLES2-compatible 2D atlas. */
@@ -219,6 +248,7 @@ class GlVhsSurfaceProcessor(
             val activeStack = stack.get()
             val temporalEnabled = activeStack.temporal.frameEcho > 0f || activeStack.temporal.colorTrail > 0f
             val outputSnapshot = outputs.toList()
+            if (overlayDateStamp || overlayWatermark) ensureOverlayTexture()
             val firstSize = if (temporalEnabled) outputSnapshot.firstOrNull()?.first?.size else null
             if (firstSize != null) ensureHistoryTextures(firstSize.width, firstSize.height)
             var historyCopied = false
@@ -251,6 +281,49 @@ class GlVhsSurfaceProcessor(
             }
         } catch (failure: Throwable) {
             errorListener(failure)
+        }
+    }
+
+    private fun ensureOverlayTexture() {
+        val now = System.currentTimeMillis()
+        val minute = now / 60_000L
+        if (overlayTexture != 0 && overlayMinute == minute) return
+
+        val width = 1280
+        val height = 720
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        try {
+            val canvas = Canvas(bitmap)
+            val margin = 28f
+            overlayPaint.textSize = 28f
+            if (overlayDateStamp) {
+                overlayPaint.textAlign = Paint.Align.LEFT
+                canvas.drawText(overlayDateFormat.format(Date(now)), margin, height - margin, overlayPaint)
+            }
+            if (overlayWatermark) {
+                overlayPaint.textAlign = Paint.Align.RIGHT
+                canvas.drawText("ETERNALVHS", width - margin, height - margin, overlayPaint)
+            }
+
+            if (overlayTexture == 0) {
+                val ids = IntArray(1)
+                GLES20.glGenTextures(1, ids, 0)
+                overlayTexture = ids[0]
+                check(overlayTexture != 0) { "Could not allocate the camera overlay texture" }
+                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, overlayTexture)
+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+            } else {
+                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, overlayTexture)
+            }
+            GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bitmap, 0)
+            val error = GLES20.glGetError()
+            check(error == GLES20.GL_NO_ERROR) { "Camera overlay upload failed (OpenGL error 0x${error.toString(16)})" }
+            overlayMinute = minute
+        } finally {
+            bitmap.recycle()
         }
     }
 
@@ -340,6 +413,10 @@ class GlVhsSurfaceProcessor(
         GLES20.glActiveTexture(GLES20.GL_TEXTURE2)
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, lutTexture)
         uniform1i("uLut", 2)
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE3)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, overlayTexture)
+        uniform1i("uOverlay", 3)
+        uniform1f("uOverlayEnabled", if (overlayDateStamp || overlayWatermark) 1f else 0f)
         uniform1f("uLutSize", lutSize.toFloat())
         uniform3f("uLutDomainMin", lutDomainMin[0], lutDomainMin[1], lutDomainMin[2])
         uniform3f("uLutDomainMax", lutDomainMax[0], lutDomainMax[1], lutDomainMax[2])
@@ -409,6 +486,7 @@ class GlVhsSurfaceProcessor(
                 EGL14.eglMakeCurrent(eglDisplay, pbuffer, pbuffer, eglContext)
                 if (program != 0) GLES20.glDeleteProgram(program)
                 if (lutTexture != 0) GLES20.glDeleteTextures(1, intArrayOf(lutTexture), 0)
+                if (overlayTexture != 0) GLES20.glDeleteTextures(1, intArrayOf(overlayTexture), 0)
                 if (historyTexture != 0 || nextHistoryTexture != 0) {
                     GLES20.glDeleteTextures(2, intArrayOf(historyTexture, nextHistoryTexture), 0)
                 }
