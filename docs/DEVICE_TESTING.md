@@ -22,6 +22,9 @@ The current workspace does not contain an Android SDK or Gradle installation, so
 
 - [ ] Capture a JPEG and inspect it outside the app. Confirm the selected effect is present.
 - [ ] Record a short MP4 with audio and inspect it outside the app. Confirm the selected effect is present throughout and audio remains synchronized.
+- [ ] Enable date stamp and watermark; confirm both appear in live preview, captured JPEG and recorded MP4.
+- [ ] Disable each overlay independently and confirm it disappears from preview and both capture outputs.
+- [ ] Verify overlay placement and readability in portrait and landscape recordings.
 - [ ] Repeat with front camera and multiple presets.
 - [ ] Stop recording, switch presets, and record again.
 - [ ] Test low-storage and interrupted-recording behavior.
