@@ -241,6 +241,7 @@ class MainActivity : ComponentActivity() {
         val stack = selectedPreset.stack.withScanlines(scanlinesEnabled)
         cameraEffect.setStack(stack)
         cameraEffect.processor.setLut(importedLut)
+        cameraEffect.processor.setOverlayOptions(dateStampEnabled, watermarkEnabled)
     }
 
     private fun updateFilterSelection() {
@@ -361,8 +362,8 @@ class MainActivity : ComponentActivity() {
         val options = arrayOf(
             "Video quality: $selectedQuality",
             "Flash: ${if (flashEnabled) "On" else "Off"}",
-            "Date stamp (imports only): ${if (dateStampEnabled) "On" else "Off"}",
-            "Watermark (imports only): ${if (watermarkEnabled) "On" else "Off"}",
+            "Date stamp (live + imports): ${if (dateStampEnabled) "On" else "Off"}",
+            "Watermark (live + imports): ${if (watermarkEnabled) "On" else "Off"}",
             "Imported LUT: ${importedLutName ?: "None"} (remove)"
         )
         AlertDialog.Builder(this)
@@ -392,10 +393,12 @@ class MainActivity : ComponentActivity() {
                     2 -> {
                         dateStampEnabled = !dateStampEnabled
                         preferences.edit().putBoolean("date_stamp_enabled", dateStampEnabled).apply()
+                        applySelectedEffect()
                     }
                     3 -> {
                         watermarkEnabled = !watermarkEnabled
                         preferences.edit().putBoolean("watermark_enabled", watermarkEnabled).apply()
+                        applySelectedEffect()
                     }
                     4 -> {
                         File(filesDir, "user.cube").delete()
