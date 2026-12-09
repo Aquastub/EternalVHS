@@ -286,7 +286,7 @@ class GlVhsSurfaceProcessor(
 
     private fun ensureOverlayTexture() {
         val now = System.currentTimeMillis()
-        val minute = now / 60_000L
+        val minute = if (overlayDateStamp) now / 60_000L else Long.MAX_VALUE
         if (overlayTexture != 0 && overlayMinute == minute) return
 
         val width = 1280
